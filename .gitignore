@@ -1,0 +1,12 @@
+# Réglages locaux d'éditeurs et d'outils
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dossier de publication créé par le workflow Pages
+_site/
+
+# Node (aucune dépendance, mais au cas où)
+node_modules/

@@ -1,0 +1,9 @@
+{
+  "name": "prix-essence-quebec",
+  "private": true,
+  "description": "Page statique des prix de l'essence au Québec (données de la Régie de l'énergie). Aucune dépendance : ce fichier sert seulement à déclarer les modules ES pour Node et à lancer les tests.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Politique de sécurité : seules les sources nécessaires sont permises. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://regieessencequebec.ca https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>Prix de l'essence au Québec — les moins chères près de vous</title>
+    <meta
+      name="description"
+      content="Trouvez l'essence la moins chère près de vous au Québec : liste triée par prix, distance, filtres et carte. Site non officiel, données de la Régie de l'énergie du Québec."
+    />
+    <meta name="theme-color" content="#1757ac" />
+    <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <a class="lien-evitement" href="#liste">Aller à la liste des stations</a>
+
+    <header class="entete">
+      <div class="entete-titre">
+        <h1>Prix de l'essence au Québec</h1>
+        <p class="source">
+          Données : <a href="https://regieessencequebec.ca/" rel="noopener">Régie de l'énergie du Québec (regieessencequebec.ca)</a>
+        </p>
+      </div>
+      <p class="avertissement" role="note">
+        <strong>Site non officiel</strong>, sans lien avec la Régie. Vérifiez le prix à la pompe.
+      </p>
+    </header>
+
+    <main>
+      <div class="bloc panneau">
+      <!-- 1. Où êtes-vous ? -->
+      <section class="localisation" aria-labelledby="titre-localisation">
+        <h2 id="titre-localisation" class="visuellement-cache">Votre position</h2>
+        <button type="button" id="bouton-gps" class="bouton bouton-principal">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          Les moins chères près de moi
+        </button>
+        <form id="form-recherche" class="recherche" role="search">
+          <label for="champ-recherche" class="visuellement-cache">Ou cherchez une ville, un code postal ou une adresse</label>
+          <div class="recherche-ligne">
+            <input
+              id="champ-recherche"
+              name="q"
+              type="search"
+              list="villes"
+              autocomplete="off"
+              enterkeyhint="search"
+              placeholder="Ville, code postal ou adresse"
+              required
+            />
+            <button type="submit" class="bouton">Chercher</button>
+          </div>
+          <datalist id="villes"></datalist>
+        </form>
+        <p id="position-actuelle" class="position-actuelle" hidden></p>
+      </section>
+
+      <!-- 2. Filtres -->
+      <section class="filtres" aria-labelledby="titre-filtres">
+        <h2 id="titre-filtres" class="visuellement-cache">Filtres</h2>
+        <fieldset class="carburants">
+          <legend>Carburant</legend>
+          <div class="segments">
+            <input type="radio" name="carburant" id="carb-regulier" value="Régulier" checked />
+            <label for="carb-regulier">Régulier</label>
+            <input type="radio" name="carburant" id="carb-super" value="Super" />
+            <label for="carb-super">Super</label>
+            <input type="radio" name="carburant" id="carb-diesel" value="Diesel" />
+            <label for="carb-diesel">Diesel</label>
+          </div>
+        </fieldset>
+
+        <div class="filtres-ligne">
+          <label class="champ">
+            <span>Rayon</span>
+            <select id="filtre-rayon">
+              <option value="2">2 km</option>
+              <option value="5">5 km</option>
+              <option value="10" selected>10 km</option>
+              <option value="20">20 km</option>
+              <option value="50">50 km</option>
+              <option value="100">100 km</option>
+              <option value="0">Sans limite</option>
+            </select>
+          </label>
+          <label class="champ">
+            <span>Trier par</span>
+            <select id="filtre-tri">
+              <option value="prix" selected>Prix</option>
+              <option value="distance">Distance</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="plus-de-filtres">
+          <summary>Plus de filtres <span id="compte-filtres" class="compte-filtres"></span></summary>
+          <div class="filtres-ligne">
+            <label class="champ">
+              <span>Bannière</span>
+              <select id="filtre-banniere"><option value="">Toutes</option></select>
+            </label>
+            <label class="champ">
+              <span>Région</span>
+              <select id="filtre-region"><option value="">Toutes</option></select>
+            </label>
+          </div>
+          <label class="case">
+            <input type="checkbox" id="filtre-fermees" checked />
+            Masquer les stations fermées
+          </label>
+          <button type="button" id="bouton-reinitialiser" class="bouton-lien">Réinitialiser les filtres</button>
+        </details>
+      </section>
+      </div>
+
+      <!-- 5. Fraîcheur des données -->
+      <div class="fraicheur">
+        <p id="etat-donnees" role="status" aria-live="polite">Chargement des prix…</p>
+        <button type="button" id="bouton-rafraichir" class="bouton bouton-petit">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          Rafraîchir
+        </button>
+      </div>
+
+      <!-- Bascule Liste / Carte (mobile seulement ; sur grand écran les deux sont visibles) -->
+      <div class="bascule-vues" role="group" aria-label="Affichage">
+        <button type="button" id="vue-liste" class="onglet" aria-pressed="true">Liste</button>
+        <button type="button" id="vue-carte" class="onglet" aria-pressed="false">Carte</button>
+      </div>
+
+      <div class="zone-resultats">
+        <!-- 1. Liste triée -->
+        <section id="liste" class="liste" aria-labelledby="titre-liste" tabindex="-1">
+          <h2 id="titre-liste" class="titre-liste">Les moins chères au Québec</h2>
+          <p id="resume" class="resume"></p>
+          <ol id="liste-stations" class="liste-stations"></ol>
+          <p id="liste-vide" class="liste-vide" hidden></p>
+          <button type="button" id="bouton-plus" class="bouton bouton-large" hidden>Afficher plus de stations</button>
+        </section>
+
+        <!-- 3. Carte -->
+        <section id="section-carte" class="section-carte" aria-label="Carte des stations" hidden>
+          <div id="carte" class="carte"></div>
+          <p class="note-carte">La liste présente les mêmes stations sous forme accessible au clavier.</p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Fiche d'une station -->
+    <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
+      <div class="fiche-contenu">
+        <header class="fiche-entete">
+          <div>
+            <p id="fiche-banniere" class="fiche-banniere"></p>
+            <h2 id="fiche-titre"></h2>
+          </div>
+          <button type="button" class="bouton-fermer" id="fiche-fermer" aria-label="Fermer la fiche">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          </button>
+        </header>
+        <p id="fiche-adresse" class="fiche-adresse"></p>
+        <p id="fiche-details" class="fiche-details"></p>
+        <table class="fiche-prix">
+          <caption class="visuellement-cache">Prix par carburant</caption>
+          <thead>
+            <tr><th scope="col">Carburant</th><th scope="col">Prix</th><th scope="col">Rang</th></tr>
+          </thead>
+          <tbody id="fiche-prix"></tbody>
+        </table>
+        <div id="fiche-historique" class="fiche-historique" hidden></div>
+        <div class="fiche-actions">
+          <a id="fiche-google" class="bouton bouton-principal" target="_blank" rel="noopener">Itinéraire Google Maps</a>
+          <a id="fiche-apple" class="bouton" target="_blank" rel="noopener">Itinéraire Apple Plans</a>
+          <button type="button" id="fiche-carte" class="bouton">Voir sur la carte</button>
+        </div>
+      </div>
+    </dialog>
+
+    <footer class="pied">
+      <p>
+        <strong>Données :</strong> Régie de l'énergie du Québec
+        (<a href="https://regieessencequebec.ca/" rel="noopener">regieessencequebec.ca</a>), lues directement depuis votre
+        navigateur. Les prix sont déclarés par les détaillants et peuvent changer à tout moment.
+      </p>
+      <p>
+        <strong>Site non officiel</strong>, sans lien avec la Régie de l'énergie ni avec le gouvernement du Québec. Aucune garantie
+        d'exactitude : vérifiez toujours le prix affiché à la pompe.
+      </p>
+      <p>
+        Carte : © <a href="https://www.openstreetmap.org/copyright" rel="noopener">les contributeurs d'OpenStreetMap</a> ·
+        Recherche d'adresse : <a href="https://nominatim.org/" rel="noopener">Nominatim</a> (OpenStreetMap).
+      </p>
+      <p>
+        Vie privée : votre position reste dans votre navigateur. Seules les recherches d'adresse qui ne correspondent à aucune
+        ville connue sont envoyées à Nominatim.
+      </p>
+    </footer>
+  </body>
+</html>
