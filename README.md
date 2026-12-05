@@ -8,7 +8,7 @@ Les données viennent de la **Régie de l'énergie du Québec** ([regieessencequ
 
 ## Fonctionnalités
 
-- **Les moins chères près de moi** : géolocalisation du navigateur, ou recherche d'une ville, d'un code postal ou d'une adresse. La liste est triée par prix (ou par distance), avec la distance de chaque station et l'écart avec le meilleur prix.
+- **Les moins chères près de moi** : géolocalisation du navigateur, ou recherche d'une ville, d'un code postal ou d'une adresse. La liste est triée par prix ou par **temps de trajet par la route**, avec le temps et la distance de chaque station et l'écart avec le meilleur prix.
 - **Filtres** : carburant (Régulier, Super, Diesel), rayon, bannière, région, et masquer les stations fermées. Les filtres sont gardés dans l'adresse de la page (lien partageable) ; la position, elle, n'y est jamais.
 - **Carte** (Leaflet + OpenStreetMap) : marqueurs colorés selon le prix, du bleu (moins cher) au rouge (plus cher) en passant par le gris (médiane). Couleurs vérifiées pour les daltoniens. La carte n'est chargée que lorsqu'on l'affiche.
 - **Fiche station** : prix de chaque carburant, rang parmi les stations filtrées, itinéraire Google Maps ou Apple Plans.
@@ -53,6 +53,7 @@ La page n'a besoin que d'un fragment par mois pour une station (quelques dizaine
 | `css/style.css` | Styles, mobile d'abord |
 | `js/donnees.js` | Lecture et nettoyage des données (sans DOM, utilisable aussi dans Node) |
 | `js/geo.js` | Géolocalisation, recherche locale de villes et codes postaux, Nominatim |
+| `js/itineraires.js` | Temps et distances par la route (OSRM), avec cache et limite d'une requête par seconde |
 | `js/carte.js` | Carte Leaflet, chargée à la demande |
 | `js/app.js` | État de la page, filtres, liste, fiche |
 | `js/historique.js` | Format de l'historique (partagé par la page et le script de collecte) |
@@ -67,6 +68,8 @@ Quelques points sur les données :
 - Les stations sans coordonnées valides sont écartées (le fichier contient par exemple une station de test placée en 0,0).
 - Les stations sans bannière (`null`, « Aucun », « Indépendant ») sont regroupées sous « Sans bannière ».
 - La recherche d'une ville ou d'un code postal se fait d'abord **localement**, à partir des adresses des stations : aucune requête réseau. Seules les autres adresses sont envoyées à [Nominatim](https://nominatim.org/), une requête à la fois, seulement à la validation du formulaire, conformément à sa [politique d'utilisation](https://operations.osmfoundation.org/policies/nominatim/).
+- **Trajets par la route** : une distance à vol d'oiseau ignore les rivières, les ponts et les traversiers. Depuis la basse-ville de Québec, une station de Lévis à 3 km à vol d'oiseau est à une demi-heure de route. Dès qu'une position est choisie, la page demande les temps et distances par la route des 100 stations les plus proches, en **une seule requête « table »**, au [serveur d'itinéraires d'OpenStreetMap](https://routing.openstreetmap.de/about.html) (OSRM, hébergé par FOSSGIS, sans clé). Les résultats sont gardés en mémoire, avec au plus une requête par seconde. Le tri « Temps de trajet » classe par durée sans circulation (les traversiers sont comptés). Le rayon reste mesuré à vol d'oiseau. Si le service ne répond pas, la page revient aux distances à vol d'oiseau, marquées « ≈ ».
+- **Vie privée** : la position est arrondie à 3 décimales (environ 100 m) avant d'être envoyée au serveur d'itinéraires, qui garde les requêtes dans ses journaux. Rien n'est conservé par le site lui-même.
 - Le rafraîchissement utilise `fetch(..., { cache: 'no-cache' })` : le navigateur revalide avec l'`ETag` (`If-None-Match`) et reçoit un simple `304` si rien n'a changé.
 
 Aucune étape de compilation, aucune dépendance installée. Leaflet 1.9.4 est chargé depuis unpkg avec une version épinglée et une empreinte d'intégrité (SRI). Aucun secret ni aucune clé d'API dans le dépôt.
@@ -102,7 +105,8 @@ Le workflow `.github/workflows/pages.yml` lance les tests, copie uniquement les 
 - Données : Régie de l'énergie du Québec (regieessencequebec.ca). Les prix sont déclarés par les détaillants.
 - Fond de carte : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright). Les tuiles viennent des serveurs d'OpenStreetMap, faits pour un usage modéré : si le site devient très fréquenté, il faudra passer à un fournisseur de tuiles adapté.
 - Recherche d'adresse : Nominatim (OpenStreetMap).
-- Les distances sont à vol d'oiseau, pas par la route.
+- Trajets par la route : [OSRM](https://project-osrm.org/) sur le serveur de FOSSGIS (routing.openstreetmap.de), données OpenStreetMap. Ce service gratuit est fait pour un usage modéré : si le site devient très fréquenté, il faudra héberger son propre serveur d'itinéraires.
+- Les temps de trajet ne tiennent pas compte de la circulation. Le rayon de recherche est mesuré à vol d'oiseau.
 
 ## Licence
 

@@ -6,7 +6,7 @@
     <!-- Politique de sécurité : seules les sources nécessaires sont permises. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://regieessencequebec.ca https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://regieessencequebec.ca https://nominatim.openstreetmap.org https://routing.openstreetmap.de; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <title>Prix de l'essence au Québec — les moins chères près de vous</title>
     <meta
@@ -94,7 +94,7 @@
             <span>Trier par</span>
             <select id="filtre-tri">
               <option value="prix" selected>Prix</option>
-              <option value="distance">Distance</option>
+              <option value="distance">Temps de trajet</option>
             </select>
           </label>
         </div>
@@ -196,11 +196,15 @@
       </p>
       <p>
         Carte : © <a href="https://www.openstreetmap.org/copyright" rel="noopener">les contributeurs d'OpenStreetMap</a> ·
-        Recherche d'adresse : <a href="https://nominatim.org/" rel="noopener">Nominatim</a> (OpenStreetMap).
+        Recherche d'adresse : <a href="https://nominatim.org/" rel="noopener">Nominatim</a> (OpenStreetMap) ·
+        Trajets par la route : <a href="https://routing.openstreetmap.de/about.html" rel="noopener">OSRM</a> (FOSSGIS), données
+        OpenStreetMap — <a href="https://www.openstreetmap.org/fixthemap" rel="noopener">signaler une erreur de carte</a>.
       </p>
       <p>
-        Vie privée : votre position reste dans votre navigateur. Seules les recherches d'adresse qui ne correspondent à aucune
-        ville connue sont envoyées à Nominatim.
+        Vie privée : quand vous choisissez une position, elle est arrondie à environ 100 m et envoyée, avec les stations proches,
+        au serveur d'itinéraires d'OpenStreetMap (FOSSGIS) pour calculer les trajets par la route ; ce serveur garde les
+        requêtes dans ses journaux. Les recherches d'adresse qui ne correspondent à aucune ville connue sont envoyées à
+        Nominatim. Rien d'autre ne quitte votre navigateur.
       </p>
     </footer>
   </body>
