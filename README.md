@@ -70,3 +70,9 @@ Le workflow `.github/workflows/pages.yml` lance les tests, copie uniquement les 
 - Fond de carte : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright). Les tuiles viennent des serveurs d'OpenStreetMap, faits pour un usage modéré : si le site devient très fréquenté, il faudra passer à un fournisseur de tuiles adapté.
 - Recherche d'adresse : Nominatim (OpenStreetMap).
 - Les distances sont à vol d'oiseau, pas par la route.
+
+## Licence
+
+Le code est publié sous [licence MIT](LICENSE).
+
+La licence ne couvre que le code. Les données de prix appartiennent à la Régie de l'énergie du Québec. Le fond de carte est soumis aux conditions d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
