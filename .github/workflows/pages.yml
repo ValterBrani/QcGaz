@@ -13,10 +13,10 @@ permissions:
   pages: write
   id-token: write
 
-# Un seul déploiement à la fois ; le plus récent l'emporte.
+# Un seul déploiement à la fois ; on laisse finir celui en cours (comme le modèle officiel).
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   construire:
