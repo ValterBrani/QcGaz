@@ -1,0 +1,3 @@
+# Fins de ligne LF partout (les fichiers de données sont aussi écrits par GitHub Actions sous Linux).
+* text=auto eol=lf
+*.svg text eol=lf

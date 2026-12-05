@@ -1,0 +1,799 @@
+/* Styles de la page — mobile d'abord, puis grand écran (liste + carte côte à côte). */
+
+/* ---- Jetons de couleur (clair / sombre) ---- */
+:root {
+  color-scheme: light;
+  --fond: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --texte: #191919;
+  --texte-2: #555b65;
+  --bordure: #d5dae1;
+  --accent: #1757ac;
+  --accent-texte: #ffffff;
+  --accent-doux: #e3eefc;
+  --avertissement-fond: #fff6df;
+  --avertissement-texte: #5c4300;
+  --erreur: #b3261e;
+  --focus: #6a4ce2;
+  /* Classes de prix : mêmes couleurs que les marqueurs de la carte. */
+  --classe-0: #1757ac;
+  --classe-1: #84b9f3;
+  --classe-2: #bdbdbd;
+  --classe-3: #f0948a;
+  --classe-4: #b3261e;
+  --rayon: 12px;
+  --ombre: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --fond: #0f1115;
+    --surface: #191b20;
+    --surface-2: #23262d;
+    --texte: #eceef1;
+    --texte-2: #a4abb6;
+    --bordure: #353a43;
+    --accent: #6aabf1;
+    --accent-texte: #0b1626;
+    --accent-doux: #1b2b42;
+    --avertissement-fond: #33290f;
+    --avertissement-texte: #f6dc9a;
+    --erreur: #f28b82;
+    --focus: #9887ef;
+    --ombre: none;
+  }
+}
+
+/* ---- Base ---- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+}
+
+.visuellement-cache {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.lien-evitement {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  z-index: 1000;
+}
+
+.lien-evitement:focus {
+  top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- En-tête ---- */
+.entete {
+  padding: 12px 16px 4px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.entete h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.source {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--texte-2);
+}
+
+.avertissement {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--avertissement-fond);
+  color: var(--avertissement-texte);
+  font-size: 0.8rem;
+}
+
+/* ---- Mise en page ---- */
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bloc {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 14px;
+  box-shadow: var(--ombre);
+}
+
+/* ---- Boutons ---- */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bouton:hover {
+  background: var(--surface-2);
+}
+
+.bouton-principal {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-texte);
+}
+
+.bouton-principal:hover {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.bouton-petit {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.bouton-large {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.bouton-lien {
+  border: 0;
+  background: none;
+  padding: 4px;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+[aria-busy='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* ---- Panneau : position + filtres dans un seul bloc compact ---- */
+.panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+/* ---- Localisation ---- */
+.localisation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#bouton-gps {
+  width: 100%;
+  font-size: 1.05rem;
+  min-height: 48px;
+}
+
+.recherche-ligne {
+  display: flex;
+  gap: 8px;
+}
+
+.recherche-ligne input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+}
+
+.position-actuelle {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.95rem;
+}
+
+.position-actuelle.erreur,
+.erreur {
+  color: var(--erreur);
+}
+
+/* ---- Filtres ---- */
+.filtres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bordure);
+}
+
+.carburants {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.carburants legend,
+.champ > span {
+  font-size: 0.8rem;
+  color: var(--texte-2);
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+/* Boutons radio présentés comme un contrôle segmenté (toujours de vrais radios). */
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segments label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+  border-left: 1px solid var(--bordure);
+}
+
+.segments label:first-of-type {
+  border-left: 0;
+}
+
+.segments input:checked + label {
+  background: var(--accent);
+  color: var(--accent-texte);
+}
+
+.segments input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.filtres-ligne {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.champ select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  width: 100%;
+}
+
+.plus-de-filtres summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plus-de-filtres[open] summary {
+  margin-bottom: 10px;
+}
+
+.compte-filtres {
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.case input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* ---- Fraîcheur des données ---- */
+.fraicheur {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--texte-2);
+}
+
+.fraicheur p {
+  margin: 0;
+}
+
+/* ---- Bascule Liste / Carte (mobile) ---- */
+.bascule-vues {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.onglet {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onglet[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+
+/* ---- Liste ---- */
+.liste:focus {
+  outline: none;
+}
+
+.titre-liste {
+  font-size: 1.15rem;
+  margin: 4px 0 4px;
+}
+
+.resume {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--texte-2);
+}
+
+.liste-stations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.station {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.station:hover {
+  border-color: var(--accent);
+}
+
+.station-rang {
+  font-size: 0.8rem;
+  color: var(--texte-2);
+  min-width: 1.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.station-prix {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pastille-classe {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.45);
+  flex: none;
+}
+
+.classe-0 .pastille-classe { background: var(--classe-0); }
+.classe-1 .pastille-classe { background: var(--classe-1); }
+.classe-2 .pastille-classe { background: var(--classe-2); }
+.classe-3 .pastille-classe { background: var(--classe-3); }
+.classe-4 .pastille-classe { background: var(--classe-4); }
+
+.station-infos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.station-adresse {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.station-nom {
+  overflow-wrap: anywhere;
+}
+
+.station-adresse {
+  font-size: 0.85rem;
+  color: var(--texte-2);
+}
+
+.station-cote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.station-distance {
+  font-weight: 600;
+}
+
+.station-ecart {
+  color: var(--texte-2);
+}
+
+.etiquette-fermee {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--erreur);
+  color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.liste-vide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed var(--bordure);
+  border-radius: var(--rayon);
+}
+
+/* ---- Carte ---- */
+.section-carte {
+  display: none;
+}
+
+body[data-vue='carte'] .section-carte {
+  display: block;
+}
+
+body[data-vue='carte'] .liste {
+  display: none;
+}
+
+.carte {
+  height: calc(100svh - 80px);
+  min-height: 360px;
+  border-radius: var(--rayon);
+  border: 1px solid var(--bordure);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.note-carte {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--texte-2);
+}
+
+.erreur-carte {
+  padding: 16px;
+  color: var(--erreur);
+}
+
+.legende-carte {
+  background: rgb(255 255 255 / 0.95);
+  color: #191919;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  font: 12px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.legende-carte p {
+  margin: 0;
+}
+
+.legende-titre {
+  font-weight: 600;
+  margin-bottom: 4px !important;
+}
+
+.legende-echelle {
+  display: flex;
+  gap: 2px;
+}
+
+.legende-echelle .pastille {
+  width: 26px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgb(0 0 0 / 0.35);
+}
+
+.legende-bornes {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #555b65;
+}
+
+/* ---- Fiche station ---- */
+.fiche {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100svh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.3);
+}
+
+.fiche::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.fiche-contenu {
+  padding: 16px;
+}
+
+.fiche-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.fiche-entete h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.fiche-banniere {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.bouton-fermer {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--texte);
+  cursor: pointer;
+}
+
+.fiche-adresse {
+  margin: 8px 0 0;
+}
+
+.fiche-details {
+  margin: 4px 0 12px;
+  font-size: 0.9rem;
+  color: var(--texte-2);
+}
+
+.fiche-prix {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.fiche-prix th,
+.fiche-prix td {
+  padding: 8px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.fiche-prix thead th {
+  font-size: 0.8rem;
+  color: var(--texte-2);
+  font-weight: 600;
+}
+
+.fiche-prix td.prix {
+  font-weight: 700;
+}
+
+.fiche-prix tr.carburant-choisi {
+  background: var(--accent-doux);
+}
+
+.fiche-historique {
+  margin-top: 14px;
+}
+
+.fiche-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ---- Pied de page ---- */
+.pied {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+  font-size: 0.85rem;
+  color: var(--texte-2);
+  border-top: 1px solid var(--bordure);
+}
+
+.pied p {
+  margin: 0 0 8px;
+}
+
+/* ---- Écrans moyens ---- */
+@media (min-width: 600px) {
+  .fiche-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fiche-actions .bouton-principal {
+    grid-column: 1 / -1;
+  }
+
+  .entete h1 {
+    font-size: 1.6rem;
+  }
+}
+
+/* ---- Grand écran : liste à gauche, carte à droite (toujours visible) ---- */
+@media (min-width: 960px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(380px, 460px) 1fr;
+    column-gap: 20px;
+    row-gap: 12px;
+    align-items: start;
+  }
+
+  main > * {
+    grid-column: 1;
+  }
+
+  .zone-resultats {
+    display: contents;
+  }
+
+  .bascule-vues {
+    display: none;
+  }
+
+  .section-carte,
+  body[data-vue='carte'] .section-carte {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 12px;
+  }
+
+  body[data-vue='carte'] .liste {
+    display: block;
+  }
+
+  .carte {
+    height: calc(100vh - 60px);
+  }
+}

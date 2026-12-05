@@ -1,0 +1,60 @@
+# Déploiement de la page sur GitHub Pages à chaque push sur main.
+# Les actions sont épinglées par empreinte de commit (version indiquée en commentaire).
+name: Déployer sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Droits minimaux nécessaires à un déploiement Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul déploiement à la fois ; on laisse finir celui en cours (comme le modèle officiel).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    name: Préparer le site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lancer les tests du module de données
+        run: node --test
+
+      - name: Copier uniquement les fichiers publics dans _site
+        # Pas d'étape de compilation : on publie les fichiers tels quels.
+        # README, tests et workflows ne sont pas publiés.
+        run: |
+          mkdir -p _site
+          cp -r index.html icone.svg css js _site/
+          if [ -d data ]; then cp -r data _site/; fi
+
+      - name: Configurer Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Téléverser l'artefact Pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deployer:
+    name: Déployer
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - name: Déployer sur GitHub Pages
+        id: deploiement
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
