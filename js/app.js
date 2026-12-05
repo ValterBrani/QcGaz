@@ -11,6 +11,8 @@ import {
   quantile,
 } from './donnees.js';
 import { obtenirPositionGps, gpsDejaAutorise, IndexLieux, chercherNominatim } from './geo.js';
+// Historique des prix (courbe sur la fiche, moyennes 7 et 30 jours).
+import './historique-ui.js';
 
 // --- Réglages ----------------------------------------------------------------
 
@@ -302,6 +304,8 @@ function calculerEtAfficher() {
   etat.sansPrix = sansPrix;
   afficherListe();
   afficherCarte();
+  // Point d'extension : la tendance des prix (historique) se met à jour.
+  document.dispatchEvent(new CustomEvent('resultats-affiches', { detail: { carburant: etat.filtres.carburant, region: etat.filtres.region } }));
 }
 
 // --- Liste ---------------------------------------------------------------------------

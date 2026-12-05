@@ -15,6 +15,36 @@ Les données viennent de la **Régie de l'énergie du Québec** ([regieessencequ
 - **Fraîcheur** : « Données mises à jour à HH:MM » (heure du Québec) et bouton Rafraîchir. La page revalide le fichier toutes les 10 minutes quand elle est visible.
 - **Mobile d'abord** : la liste en premier, la carte en option ; liste et carte côte à côte sur grand écran. Thème sombre automatique.
 
+## Historique des prix
+
+Une GitHub Action programmée (`.github/workflows/historique.yml`, toutes les 30 minutes) télécharge le fichier de la Régie et enregistre **seulement les prix qui ont changé** dans `data/historique/`. Si aucun prix n'a changé depuis le dernier relevé, elle n'enregistre rien. Quand elle enregistre quelque chose, elle relance le déploiement de la page.
+
+Les fichiers restent petits :
+
+| Fichier | Contenu |
+| --- | --- |
+| `data/historique/index.json` | mois disponibles et date (`generated_at`) du dernier relevé enregistré |
+| `data/historique/AAAA-MM/<x>.json` | relevés du mois, en 36 fragments selon le dernier caractère de la clé de station |
+| `data/historique/moyennes.json` | moyennes quotidiennes par région et pour tout le Québec (environ 400 jours) |
+
+Dans un fragment, chaque station a une liste de groupes de 4 nombres : minute depuis le début du mois (UTC), puis Régulier, Super et Diesel en dixièmes de cent (`1664` = 166,4 ¢, `0` = non disponible). Un groupe n'est ajouté que lorsqu'un prix de la station change ; le premier groupe de chaque mois reprend l'état complet, pour que chaque mois se lise seul. Une ligne par station : git ne stocke que de petites différences d'un relevé à l'autre. On ne garde jamais de copie complète du GeoJSON.
+
+Les moyennes quotidiennes sont pondérées par la durée : le prix de chaque station est échantillonné à chaque heure pleine, puis moyenné par région et sur la journée (heure du Québec).
+
+Dans la page :
+
+- la fiche station affiche la **courbe du prix** sur 30 jours (ou depuis le début de la collecte), avec la moyenne quotidienne de la région et de tout le Québec, et un tableau des **moyennes sur 7 et 30 jours** (station, région, Québec) ;
+- sous le résumé de la liste, le prix moyen sur 7 et 30 jours pour la région filtrée ou pour tout le Québec.
+
+La page n'a besoin que d'un fragment par mois pour une station (quelques dizaines de kilo-octets).
+
+À savoir :
+
+- La collecte démarre une fois `historique.yml` fusionné dans `main` ; on peut la lancer à la main depuis l'onglet **Actions** (« Collecter l'historique des prix » → **Run workflow**).
+- Le robot pousse directement sur `main` (`contents: write`). Si une règle de protection de branche exige des PR sur `main`, il faut autoriser GitHub Actions à la contourner, sinon la collecte échouera.
+- Le format est décrit dans `js/historique.js`, partagé par le script de collecte (`scripts/collecter-historique.js`) et par la page.
+- Pour tester la collecte en local : `node scripts/collecter-historique.js --dossier /tmp/historique` (ne pas commiter ces fichiers).
+
 ## Comment ça marche
 
 | Fichier | Rôle |
@@ -25,7 +55,10 @@ Les données viennent de la **Régie de l'énergie du Québec** ([regieessencequ
 | `js/geo.js` | Géolocalisation, recherche locale de villes et codes postaux, Nominatim |
 | `js/carte.js` | Carte Leaflet, chargée à la demande |
 | `js/app.js` | État de la page, filtres, liste, fiche |
-| `tests/` | Tests du module de données (`node --test`) |
+| `js/historique.js` | Format de l'historique (partagé par la page et le script de collecte) |
+| `js/historique-ui.js` | Courbe de prix et moyennes 7 / 30 jours dans la page |
+| `scripts/collecter-historique.js` | Collecte lancée par GitHub Actions |
+| `tests/` | Tests (`node --test`) |
 
 Quelques points sur les données :
 

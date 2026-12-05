@@ -1,0 +1,69 @@
+# Collecte de l'historique des prix toutes les 30 minutes.
+# Télécharge le fichier de la Régie, enregistre seulement les prix qui ont changé
+# (données compactes dans data/historique/), puis relance le déploiement Pages.
+# Si aucun prix n'a changé, rien n'est enregistré ni déployé.
+name: Collecter l'historique des prix
+
+on:
+  schedule:
+    # Toutes les 30 minutes, décalé des heures pleines (moins de délais chez GitHub).
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write # pousser les nouvelles données sur main
+  actions: write # relancer le workflow de déploiement Pages
+
+# Jamais deux collectes en même temps (elles écriraient les mêmes fichiers).
+concurrency:
+  group: historique
+  cancel-in-progress: false
+
+jobs:
+  collecter:
+    name: Relever les prix
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt (branche main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Installer Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Télécharger le fichier de la Régie et enregistrer les changements
+        run: node scripts/collecter-historique.js
+
+      - name: Enregistrer les nouvelles données s'il y en a
+        id: enregistrement
+        run: |
+          if [ -z "$(git status --porcelain -- data/)" ]; then
+            echo "Aucun changement de prix : rien à enregistrer."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "Historique des prix : relevé du $(jq -r .dernier data/historique/index.json)"
+          # Si main a bougé entre-temps (fusion d'une PR), on se recale et on réessaie.
+          for tentative in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "nouveau=oui" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git pull --rebase origin main
+          done
+          echo "Impossible de pousser les données après 3 tentatives." >&2
+          exit 1
+
+      - name: Relancer le déploiement de la page
+        # Un push fait avec GITHUB_TOKEN ne déclenche pas d'autre workflow :
+        # on lance donc le déploiement explicitement.
+        if: steps.enregistrement.outputs.nouveau == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
