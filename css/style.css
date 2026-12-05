@@ -718,8 +718,169 @@ body[data-vue='carte'] .liste {
   background: var(--accent-doux);
 }
 
+/* ---- Historique des prix (fiche) ---- */
 .fiche-historique {
-  margin-top: 14px;
+  margin-top: 16px;
+  /* Couleurs des séries : ordre catégoriel fixe (bleu, orange, vert d'eau). */
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00a888;
+  --grille: #e7e7e7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .fiche-historique {
+    --serie-1: #338ced;
+    --serie-2: #e76624;
+    --serie-3: #00a888;
+    --grille: #303030;
+  }
+}
+
+.fiche-historique h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.legende-graphique {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--texte-2);
+}
+
+.legende-graphique li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trait {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid;
+}
+
+.trait.serie-station { border-color: var(--serie-1); }
+.trait.serie-region { border-color: var(--serie-2); border-top-style: dashed; }
+.trait.serie-quebec { border-color: var(--serie-3); border-top-style: dotted; border-top-width: 3px; }
+
+.conteneur-graphique {
+  position: relative;
+}
+
+.graphique {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.graphique .grille {
+  stroke: var(--grille);
+  stroke-width: 1;
+}
+
+.graphique .axe {
+  fill: var(--texte-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.graphique .serie-station {
+  fill: none;
+  stroke: var(--serie-1);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.graphique .serie-region {
+  fill: none;
+  stroke: var(--serie-2);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.graphique .serie-quebec {
+  fill: none;
+  stroke: var(--serie-3);
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+
+.graphique .point {
+  stroke: none;
+}
+
+.graphique circle.serie-region { fill: var(--serie-2); }
+.graphique circle.serie-quebec { fill: var(--serie-3); }
+
+.graphique .repere {
+  stroke: var(--texte-2);
+  stroke-width: 1;
+}
+
+.bulle-graphique {
+  position: absolute;
+  top: 4px;
+  width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.bulle-graphique[hidden] {
+  display: none;
+}
+
+.tableau-moyennes {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableau-moyennes caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 4px;
+}
+
+.tableau-moyennes th,
+.tableau-moyennes td {
+  padding: 6px;
+  border-bottom: 1px solid var(--bordure);
+  text-align: right;
+}
+
+.tableau-moyennes th[scope='row'],
+.tableau-moyennes thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+
+.tableau-moyennes thead th {
+  font-size: 0.8rem;
+  color: var(--texte-2);
+}
+
+.note-historique {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--texte-2);
 }
 
 .fiche-actions {
