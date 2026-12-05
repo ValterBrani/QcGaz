@@ -126,6 +126,8 @@ export function moyennePonderee(serie, indice, debut, fin) {
  */
 export function moyenneSurJours(moyennes, region, indice, nbJours, jusquA) {
   const jours = Object.keys(moyennes?.jours ?? {}).sort();
+  // Pas encore d'historique (fichier absent ou vide).
+  if (!jours.length) return { moyenne: null, jours: 0 };
   const fin = jusquA ?? jours[jours.length - 1];
   const limite = new Date(`${fin}T12:00:00Z`);
   limite.setUTCDate(limite.getUTCDate() - (nbJours - 1));

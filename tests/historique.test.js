@@ -97,6 +97,9 @@ test('moyenne sur N jours à partir des moyennes quotidiennes', () => {
   assert.deepEqual(moyenneSurJours(moyennes, LIBELLE_QUEBEC, 0, 7), { moyenne: 151, jours: 2 });
   assert.deepEqual(moyenneSurJours(moyennes, LIBELLE_QUEBEC, 1, 7), { moyenne: null, jours: 0 });
   assert.equal(moyenneSurJours(moyennes, LIBELLE_QUEBEC, 0, 40).jours, 3);
+  // Aucun historique encore : pas d'erreur.
+  assert.deepEqual(moyenneSurJours(null, LIBELLE_QUEBEC, 0, 7), { moyenne: null, jours: 0 });
+  assert.deepEqual(moyenneSurJours({ jours: {} }, LIBELLE_QUEBEC, 0, 7, '2026-12-05'), { moyenne: null, jours: 0 });
 });
 
 test('collecte : premier relevé, relevé identique, puis changement de prix', async () => {
