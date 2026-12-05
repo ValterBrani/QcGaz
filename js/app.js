@@ -11,6 +11,7 @@ import {
   quantile,
 } from './donnees.js';
 import { obtenirPositionGps, gpsDejaAutorise, IndexLieux, chercherNominatim } from './geo.js';
+import { CalculateurTrajets, MAX_DESTINATIONS } from './itineraires.js';
 // Historique des prix (courbe sur la fiche, moyennes 7 et 30 jours).
 import './historique-ui.js';
 
@@ -52,9 +53,15 @@ const etat = {
   erreur: '',
   /** @type {import('./geo.js').Position|null} */
   position: null,
+  /** @type {Map<string, import('./itineraires.js').Trajet|null>|null} trajets par la route depuis la position */
+  trajets: null,
+  /** '' | 'chargement' | 'ok' | 'erreur' */
+  trajetsStatut: '',
+  /** Origine (arrondie) pour laquelle le calcul a échoué : on ne réessaie pas en boucle. */
+  trajetsEchec: null,
   filtres: { ...FILTRES_PAR_DEFAUT },
   limite: TAILLE_PAGE,
-  /** @type {Array<{station: any, prix: number, distance: number|null, classe: number}>} */
+  /** @type {Array<{station: any, prix: number, distance: number|null, trajet?: import('./itineraires.js').Trajet|null, classe: number}>} */
   resultats: [],
   /** @type {{bas: number, mediane: number, haut: number}|null} échelle de couleur des prix */
   echelle: null,
@@ -101,6 +108,13 @@ function formaterDistance(km) {
   if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
   if (km < 10) return `${formatPrix.format(km)} km`;
   return `${Math.round(km)} km`;
+}
+
+/** Durée de trajet : « 7 min », « 1 h 05 ». */
+function formaterDuree(minutes) {
+  const total = Math.max(1, Math.round(minutes));
+  if (total < 60) return `${total} min`;
+  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}`;
 }
 
 /** Heure au format HH:MM, à l'heure du Québec. */
@@ -285,15 +299,57 @@ function filtrer(carburant) {
       sansPrix++;
       continue;
     }
-    resultats.push({ station: s, prix: p.prix, distance, classe: 2 });
+    // trajet : objet = calculé par la route ; null = aucun trajet routier ; undefined = pas (encore) calculé.
+    const trajet = pos && etat.trajets ? etat.trajets.get(s.cle) : undefined;
+    resultats.push({ station: s, prix: p.prix, distance, trajet, classe: 2 });
   }
   const parDistance = f.tri === 'distance' && pos;
+  // Tri « Temps de trajet » : d'abord les stations dont le trajet par la route est connu
+  // (par durée), puis celles pas encore calculées (à vol d'oiseau), puis les inaccessibles.
+  const groupe = (r) => (r.trajet ? 0 : r.trajet === undefined ? 1 : 2);
   resultats.sort((a, b) =>
     parDistance
-      ? a.distance - b.distance || a.prix - b.prix
+      ? groupe(a) - groupe(b) || (a.trajet && b.trajet ? a.trajet.minutes - b.trajet.minutes : a.distance - b.distance) || a.prix - b.prix
       : a.prix - b.prix || (a.distance ?? 0) - (b.distance ?? 0) || a.station.nom.localeCompare(b.station.nom, 'fr'),
   );
   return { resultats, sansPrix };
+}
+
+// --- Trajets par la route ------------------------------------------------------------
+
+const calculateurTrajets = new CalculateurTrajets();
+
+/**
+ * Demande les trajets par la route des stations les plus proches (au plus 100,
+ * en une requête). Les stations déjà calculées ne sont pas redemandées.
+ */
+function majTrajets() {
+  const pos = etat.position;
+  if (!pos || !etat.resultats.length) return;
+  const cle = CalculateurTrajets.cle(pos);
+  if (etat.trajetsEchec === cle) return;
+  const proches = [...etat.resultats].sort((a, b) => a.distance - b.distance).slice(0, MAX_DESTINATIONS);
+  const manquantes = proches.filter((r) => r.trajet === undefined).map((r) => r.station);
+  if (!manquantes.length) return;
+
+  etat.trajetsStatut = 'chargement';
+  afficherListe();
+  const toujoursLaMeme = () => etat.position && CalculateurTrajets.cle(etat.position) === cle;
+  calculateurTrajets
+    .demander(pos, manquantes)
+    .then((trajets) => {
+      if (!toujoursLaMeme()) return;
+      etat.trajets = trajets;
+      etat.trajetsStatut = 'ok';
+      calculerEtAfficher();
+    })
+    .catch((erreur) => {
+      if (!toujoursLaMeme()) return; // la position a changé entre-temps
+      console.warn('Trajets par la route indisponibles :', erreur);
+      etat.trajetsEchec = cle;
+      etat.trajetsStatut = 'erreur';
+      afficherListe();
+    });
 }
 
 function calculerEtAfficher() {
@@ -306,6 +362,7 @@ function calculerEtAfficher() {
   afficherCarte();
   // Point d'extension : la tendance des prix (historique) se met à jour.
   document.dispatchEvent(new CustomEvent('resultats-affiches', { detail: { carburant: etat.filtres.carburant, region: etat.filtres.region } }));
+  majTrajets();
 }
 
 // --- Liste ---------------------------------------------------------------------------
@@ -328,13 +385,24 @@ function afficherListe() {
   const resume = [];
   if (resultats.length) {
     const prix = resultats.map((r) => r.prix).sort((a, b) => a - b);
-    const zone = pos ? (f.rayon ? ` dans un rayon de ${f.rayon} km` : '') : f.region ? '' : ' au Québec';
+    const zone = pos ? (f.rayon ? ` dans un rayon de ${f.rayon} km (à vol d'oiseau)` : '') : f.region ? '' : ' au Québec';
     resume.push(`${pluriel(resultats.length, 'station')}${zone}`);
     resume.push(`de ${formaterPrix(prix[0])} à ${formaterPrix(prix[prix.length - 1])}`);
     resume.push(`médiane ${formaterPrix(quantile(prix, 0.5))}`);
   }
   if (etat.sansPrix) resume.push(`${pluriel(etat.sansPrix, 'station')} sans prix pour ce carburant (non affichées)`);
   if (!pos) resume.push('Localisez-vous pour voir les distances');
+  else if (resultats.length) {
+    const statut = {
+      chargement: 'calcul des trajets par la route…',
+      ok:
+        resultats.length > MAX_DESTINATIONS
+          ? `temps de trajet par la route (sans circulation) pour les ${MAX_DESTINATIONS} plus proches`
+          : 'temps de trajet par la route (sans circulation)',
+      erreur: "trajets par la route indisponibles : distances à vol d'oiseau (≈)",
+    }[etat.trajetsStatut];
+    if (statut) resume.push(statut);
+  }
   $('resume').textContent = resume.join(' · ');
 
   // Option « Distance » utilisable seulement avec une position.
@@ -390,11 +458,27 @@ function elementStation(r, rang, meilleur) {
       el(
         'span',
         { classe: 'station-cote' },
-        r.distance != null ? el('span', { classe: 'station-distance', texte: formaterDistance(r.distance) }) : null,
+        ...elementsTrajet(r),
         el('span', { classe: 'station-ecart', texte: ecart > 0.05 ? formaterEcart(ecart) : 'meilleur prix' }),
       ),
     ),
   );
+}
+
+/**
+ * Distance affichée à droite d'une station : temps et kilomètres par la route
+ * quand ils sont connus, sinon « ≈ » et la distance à vol d'oiseau.
+ */
+function elementsTrajet(r) {
+  if (r.distance == null) return [];
+  if (r.trajet) {
+    return [
+      el('span', { classe: 'station-distance', texte: formaterDuree(r.trajet.minutes) }),
+      el('span', { classe: 'station-km', title: 'par la route', texte: formaterDistance(r.trajet.km) }),
+    ];
+  }
+  const titre = r.trajet === null ? "aucun trajet routier trouvé ; distance à vol d'oiseau" : "distance à vol d'oiseau";
+  return [el('span', { classe: 'station-distance', title: titre, texte: `≈ ${formaterDistance(r.distance)}` })];
 }
 
 function majCompteFiltres() {
@@ -417,7 +501,12 @@ function ouvrirFiche(cle) {
   const details = [s.region, s.ouverte ? 'Ouverte' : s.statut];
   if (etat.position) {
     const lieu = etat.position.source === 'gps' ? 'de vous' : `de ${etat.position.libelle}`;
-    details.push(`à ${formaterDistance(distanceKm(etat.position.lat, etat.position.lon, s.lat, s.lon))} ${lieu} (à vol d'oiseau)`);
+    const trajet = etat.trajets?.get(s.cle);
+    if (trajet) {
+      details.push(`à ${formaterDuree(trajet.minutes)} ${lieu} par la route (${formaterDistance(trajet.km)}, sans circulation)`);
+    } else {
+      details.push(`à ${formaterDistance(distanceKm(etat.position.lat, etat.position.lon, s.lat, s.lon))} ${lieu} (à vol d'oiseau)`);
+    }
   }
   $('fiche-details').textContent = details.join(' · ');
 
@@ -510,6 +599,10 @@ function definirPosition(position) {
   etat.position = position;
   etat.limite = TAILLE_PAGE;
   etat.recadrerCarte = true;
+  // Nouvelle position : les trajets par la route sont à recalculer.
+  etat.trajets = null;
+  etat.trajetsStatut = '';
+  etat.trajetsEchec = null;
   const zone = $('position-actuelle');
   zone.classList.remove('erreur');
   if (position) {

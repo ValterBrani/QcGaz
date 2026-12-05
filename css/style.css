@@ -535,6 +535,11 @@ main {
   font-weight: 600;
 }
 
+.station-km {
+  color: var(--texte-2);
+  font-size: 0.8rem;
+}
+
 .station-ecart {
   color: var(--texte-2);
 }
