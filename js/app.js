@@ -5,6 +5,7 @@ import {
   CARBURANTS,
   SANS_BANNIERE,
   analyserCollection,
+  normaliserCodePostal,
   distanceKm,
   echellePrix,
   classePrix,
@@ -53,6 +54,8 @@ const etat = {
   erreur: '',
   /** @type {import('./geo.js').Position|null} */
   position: null,
+  /** Code postal fourni par le lien (?codepostal=), gardé dans l'URL tant qu'il définit la position. */
+  codePostalUrl: null,
   /** @type {Map<string, import('./itineraires.js').Trajet|null>|null} trajets par la route depuis la position */
   trajets: null,
   /** '' | 'chargement' | 'ok' | 'erreur' */
@@ -165,7 +168,12 @@ function enregistrerPreferences() {
   }
 }
 
-/** Lit les filtres dans l'URL (?carburant=diesel&rayon=5&region=…). La position n'y est jamais. */
+/**
+ * Lit l'URL : filtres (?carburant=diesel&rayon=5&region=…), code postal de départ
+ * (?codepostal=G1K) et vue ouverte en premier (?vue=carte).
+ * La page n'écrit jamais d'elle-même la position dans l'URL : un code postal
+ * n'y figure que si le lien d'origine en contenait un.
+ */
 function lireUrl() {
   const p = new URLSearchParams(location.search);
   const f = {};
@@ -175,12 +183,19 @@ function lireUrl() {
   if (p.get('banniere')) f.banniere = p.get('banniere');
   if (p.get('region')) f.region = p.get('region');
   if (p.get('fermees') === '1') f.masquerFermees = false;
-  return { filtres: f, station: p.get('station') };
+  return {
+    filtres: f,
+    station: p.get('station'),
+    codePostal: p.get('codepostal')?.trim() || null,
+    vue: p.get('vue') === 'carte' ? 'carte' : 'liste',
+  };
 }
 
 function ecrireUrl(stationOuverte = null) {
   const f = etat.filtres;
   const p = new URLSearchParams();
+  if (etat.codePostalUrl) p.set('codepostal', etat.codePostalUrl);
+  if (etat.vue === 'carte') p.set('vue', 'carte');
   if (f.carburant !== FILTRES_PAR_DEFAUT.carburant) p.set('carburant', codeCarburant(f.carburant));
   if (f.rayon !== FILTRES_PAR_DEFAUT.rayon) p.set('rayon', String(f.rayon));
   if (f.tri !== FILTRES_PAR_DEFAUT.tri) p.set('tri', f.tri);
@@ -593,9 +608,18 @@ function changerVue(vue) {
   afficherCarte();
 }
 
+/** Amène la bascule Liste / Carte en haut de l'écran, pour voir la vue choisie (mobile). */
+function montrerVue() {
+  document.querySelector('.bascule-vues').scrollIntoView({ block: 'start' });
+}
+
 // --- Position ---------------------------------------------------------------------------------
 
-function definirPosition(position) {
+/**
+ * @param {import('./geo.js').Position|null} position
+ * @param {{codePostalUrl?: string|null}} [options] code postal du lien, si c'est lui qui donne la position
+ */
+function definirPosition(position, { codePostalUrl = null } = {}) {
   etat.position = position;
   etat.limite = TAILLE_PAGE;
   etat.recadrerCarte = true;
@@ -614,6 +638,11 @@ function definirPosition(position) {
     zone.hidden = false;
   } else {
     zone.hidden = true;
+  }
+  // Une autre position (GPS, recherche, « Effacer ») retire le code postal du lien.
+  if (etat.codePostalUrl !== codePostalUrl) {
+    etat.codePostalUrl = codePostalUrl;
+    ecrireUrl();
   }
   calculerEtAfficher();
 }
@@ -640,12 +669,12 @@ async function localiser() {
   }
 }
 
-async function rechercher(requete) {
+async function rechercher(requete, options) {
   if (!requete.trim()) return;
   // 1) Ville ou code postal connus des données : instantané, sans réseau.
   const locale = etat.index?.chercher(requete);
   if (locale) {
-    definirPosition(locale);
+    definirPosition(locale, options);
     return;
   }
   // 2) Sinon, adresse via Nominatim (une requête, à la demande seulement).
@@ -655,7 +684,7 @@ async function rechercher(requete) {
   zone.hidden = false;
   try {
     const position = await chercherNominatim(requete);
-    if (position) definirPosition(position);
+    if (position) definirPosition(position, options);
     else afficherErreurPosition(`Aucun lieu trouvé au Québec pour « ${requete} ». Essayez une ville ou un code postal.`);
   } catch (erreur) {
     afficherErreurPosition(erreur.message);
@@ -727,10 +756,10 @@ function brancherEvenements() {
 
   $('bouton-rafraichir').addEventListener('click', chargerDonnees);
 
-  // Sur mobile, on ramène la bascule en haut de l'écran pour voir la vue choisie.
   const basculer = (vue) => {
     changerVue(vue);
-    document.querySelector('.bascule-vues').scrollIntoView({ block: 'start' });
+    ecrireUrl();
+    montrerVue();
   };
   $('vue-liste').addEventListener('click', () => basculer('liste'));
   $('vue-carte').addEventListener('click', () => basculer('carte'));
@@ -775,14 +804,25 @@ async function demarrer() {
   appliquerFiltresAuxControles();
   // La carte est gérée en CSS : on retire « hidden » (présent pour le cas sans JavaScript).
   $('section-carte').hidden = false;
-  changerVue('liste');
+  changerVue(depuisUrl.vue);
   brancherEvenements();
+  // Lien « ?vue=carte » sur mobile : on amène la carte à l'écran, sous la recherche et les filtres.
+  const carteEnPremier = depuisUrl.vue === 'carte' && !ECRAN_LARGE.matches;
+  if (carteEnPremier) montrerVue();
 
   await chargerDonnees();
+  if (depuisUrl.codePostal) {
+    const code = normaliserCodePostal(depuisUrl.codePostal);
+    if (code) await rechercher(`${code.slice(0, 3)} ${code.slice(3)}`.trim(), { codePostalUrl: code });
+    else afficherErreurPosition(`Le code postal du lien (« ${depuisUrl.codePostal} ») n'est pas valide. Exemple : G1K ou G1K 1A1.`);
+    // La ligne « Autour de… » a décalé la page ; en cas d'erreur, on remonte pour la montrer.
+    if (carteEnPremier) etat.position ? montrerVue() : window.scrollTo({ top: 0 });
+  }
   if (depuisUrl.station && etat.parCle.has(depuisUrl.station)) ouvrirFiche(depuisUrl.station);
 
-  // Si la géolocalisation est déjà autorisée, on s'en sert sans rien demander.
-  if (await gpsDejaAutorise()) localiser();
+  // Si la géolocalisation est déjà autorisée, on s'en sert sans rien demander,
+  // sauf si le lien impose déjà un code postal.
+  if (!depuisUrl.codePostal && (await gpsDejaAutorise())) localiser();
 }
 
 demarrer();

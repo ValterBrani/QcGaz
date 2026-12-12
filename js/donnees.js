@@ -71,6 +71,17 @@ export function normaliserVille(ville) {
 }
 
 /**
+ * Met un code postal canadien en forme : « g1k 1a1 » et « G1K-1A1 » donnent
+ * « G1K1A1 ». Les trois premiers caractères seuls (« G1K ») sont acceptés.
+ * @param {unknown} texte
+ * @returns {string|null} null si ce n'est pas un code postal
+ */
+export function normaliserCodePostal(texte) {
+  const code = String(texte ?? '').toUpperCase().replace(/[\s-]/g, '');
+  return /^[A-Z]\d[A-Z](\d[A-Z]\d)?$/.test(code) ? code : null;
+}
+
+/**
  * Hachage 53 bits rapide et déterministe (cyrb53, domaine public).
  * Sert à produire des clés de station courtes et stables.
  * @param {string} texte
