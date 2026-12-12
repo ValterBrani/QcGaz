@@ -2,7 +2,7 @@
 // (ville ou code postal tirés des données de la Régie) et, en dernier recours,
 // recherche d'adresse avec Nominatim (OpenStreetMap).
 
-import { normaliserVille } from './donnees.js';
+import { normaliserVille, normaliserCodePostal } from './donnees.js';
 
 /**
  * @typedef {{lat: number, lon: number, libelle: string, source: 'gps'|'ville'|'code-postal'|'nominatim'}} Position
@@ -95,9 +95,9 @@ export class IndexLieux {
    */
   chercher(requete) {
     const texte = requete.trim();
-    const code = texte.toUpperCase().replace(/\s/g, '');
     // Code postal complet (« G5L 1A1 ») ou région de tri d'acheminement (« G5L »).
-    if (/^[A-Z]\d[A-Z](\d[A-Z]\d)?$/.test(code)) {
+    const code = normaliserCodePostal(texte);
+    if (code) {
       const trouve = this.codes.get(code) ?? this.codes.get(code.slice(0, 3));
       if (trouve?.length) {
         return { ...centre(trouve), libelle: code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code, source: 'code-postal' };

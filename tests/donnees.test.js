@@ -6,6 +6,7 @@ import {
   analyserCollection,
   normaliserStation,
   normaliserVille,
+  normaliserCodePostal,
   cleStation,
   villeDepuisAdresse,
   normaliserBanniere,
@@ -14,6 +15,7 @@ import {
   classePrix,
   SANS_BANNIERE,
 } from '../js/donnees.js';
+import { IndexLieux } from '../js/geo.js';
 
 // Exemple tiré du vrai fichier de la Régie.
 const exemple = {
@@ -145,4 +147,25 @@ test('classes de prix : beaucoup de prix identiques (cas réel en ville)', () =>
   assert.equal(classePrix(152.9, echelle), 0);
   assert.equal(classePrix(156.4, echelle), 2);
   assert.equal(classePrix(158.9, echelle), 4);
+});
+
+test('normaliserCodePostal accepte les écritures courantes et rejette le reste', () => {
+  for (const texte of ['G1K 1A1', 'g1k1a1', 'G1K-1A1', ' g1k 1a1 ']) assert.equal(normaliserCodePostal(texte), 'G1K1A1');
+  assert.equal(normaliserCodePostal('g1k'), 'G1K');
+  for (const texte of [null, '', 'Québec', 'G1', 'G1K1', '12345', 'G1K 1A1 X', '<b>G1K</b>']) {
+    assert.equal(normaliserCodePostal(texte), null, `valeur : ${String(texte)}`);
+  }
+});
+
+test('IndexLieux : code postal exact, sinon son secteur, sinon rien', () => {
+  const index = new IndexLieux([
+    { ville: 'Québec', codePostal: 'G1K 1A1', lat: 46.81, lon: -71.22 },
+    { ville: 'Québec', codePostal: 'G1K 3B2', lat: 46.83, lon: -71.24 },
+  ]);
+  assert.deepEqual(index.chercher('g1k-1a1'), { lat: 46.81, lon: -71.22, libelle: 'G1K 1A1', source: 'code-postal' });
+  // Code inconnu mais secteur connu : centre des stations du secteur.
+  const secteur = index.chercher('G1K 9Z9');
+  assert.ok(Math.abs(secteur.lat - 46.82) < 1e-9);
+  assert.equal(secteur.libelle, 'G1K 9Z9');
+  assert.equal(index.chercher('H0H 0H0'), null);
 });

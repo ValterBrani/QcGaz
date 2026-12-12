@@ -9,11 +9,29 @@ Les données viennent de la **Régie de l'énergie du Québec** ([regieessencequ
 ## Fonctionnalités
 
 - **Les moins chères près de moi** : géolocalisation du navigateur, ou recherche d'une ville, d'un code postal ou d'une adresse. La liste est triée par prix ou par **temps de trajet par la route**, avec le temps et la distance de chaque station et l'écart avec le meilleur prix.
-- **Filtres** : carburant (Régulier, Super, Diesel), rayon, bannière, région, et masquer les stations fermées. Les filtres sont gardés dans l'adresse de la page (lien partageable) ; la position, elle, n'y est jamais.
+- **Filtres** : carburant (Régulier, Super, Diesel), rayon, bannière, région, et masquer les stations fermées. Les filtres sont gardés dans l'adresse de la page (lien partageable, voir [Liens directs](#liens-directs)). La page n'y écrit jamais votre position d'elle-même.
 - **Carte** (Leaflet + OpenStreetMap) : marqueurs colorés selon le prix, du bleu (moins cher) au rouge (plus cher) en passant par le gris (médiane). Couleurs vérifiées pour les daltoniens. La carte n'est chargée que lorsqu'on l'affiche.
 - **Fiche station** : prix de chaque carburant, rang parmi les stations filtrées, itinéraire Google Maps ou Apple Plans.
 - **Fraîcheur** : « Données mises à jour à HH:MM » (heure du Québec) et bouton Rafraîchir. La page revalide le fichier toutes les 10 minutes quand elle est visible.
 - **Mobile d'abord** : la liste en premier, la carte en option ; liste et carte côte à côte sur grand écran. Thème sombre automatique.
+
+## Liens directs
+
+On peut ouvrir la page déjà réglée en ajoutant des paramètres à l'adresse, par exemple pour un favori ou un raccourci sur l'écran d'accueil :
+
+`https://essence.sacic.me/?codepostal=G1K&vue=carte`
+
+| Paramètre | Valeurs | Effet |
+| --- | --- | --- |
+| `codepostal` | `G1K` ou `G1K1A1` (majuscules, espace et tiret facultatifs) | Cherche autour de ce code postal, sans utiliser le GPS |
+| `vue` | `carte` ou `liste` (par défaut) | Vue ouverte en premier sur mobile ; sur grand écran, les deux sont toujours visibles |
+| `carburant` | `regulier`, `super`, `diesel` | Carburant |
+| `rayon` | `2`, `5`, `10`, `20`, `50`, `100`, `0` (sans limite) | Rayon en km |
+| `tri` | `prix`, `distance` (temps de trajet) | Ordre de la liste |
+| `banniere`, `region` | nom exact, ex. `Costco`, `Estrie` | Filtres |
+| `fermees` | `1` | Affiche aussi les stations fermées |
+
+Le code postal reste dans l'adresse tant qu'il définit la position ; une autre recherche, le GPS ou « Effacer » le retire. Un lien partagé avec `codepostal` montre donc ce code postal à qui le reçoit.
 
 ## Historique des prix
 
