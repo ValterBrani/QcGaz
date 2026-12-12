@@ -1,0 +1,67 @@
+# Étude ponctuelle : à quelle fréquence les prix de l'essence changent-ils ?
+# Un relevé toutes les 5 minutes pendant environ 24 heures, sans dépendre d'un PC.
+# Une tâche GitHub dure au plus 6 heures : cinq parties de 4 h 50 se suivent, puis une analyse.
+# Ce workflow ne vit que sur la branche etude/frequence-prix : ne pas fusionner dans main.
+name: Étude - fréquence des changements de prix
+
+on:
+  push:
+    branches: [etude/frequence-prix]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etude-frequence
+  cancel-in-progress: true
+
+jobs:
+  mesurer:
+    name: Mesure (partie ${{ matrix.partie }} sur 5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    strategy:
+      max-parallel: 1 # les parties se suivent
+      fail-fast: false # une partie en échec n'arrête pas les autres
+      matrix:
+        partie: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Relever les prix toutes les 5 minutes
+        run: node etude/mesure.mjs . partie-${{ matrix.partie }}.jsonl 4.84
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: partie-${{ matrix.partie }}
+          path: partie-${{ matrix.partie }}.jsonl
+          retention-days: 14
+
+  analyser:
+    name: Résultat
+    needs: mesurer
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: partie-*
+          path: parties
+          merge-multiple: true
+      - name: Comparer les fréquences de collecte
+        shell: bash # « bash » active pipefail : une analyse en échec est signalée
+        run: |
+          echo '## Fréquence des changements de prix (essence régulière)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node etude/mesure.mjs . parties analyse | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
