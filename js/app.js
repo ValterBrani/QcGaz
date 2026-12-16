@@ -171,8 +171,9 @@ function enregistrerPreferences() {
 /**
  * Lit l'URL : filtres (?carburant=diesel&rayon=5&region=…), code postal de départ
  * (?codepostal=G1K) et vue ouverte en premier (?vue=carte).
- * La page n'écrit jamais d'elle-même la position dans l'URL : un code postal
- * n'y figure que si le lien d'origine en contenait un.
+ * Le code postal qui donne la position (lien ou recherche) est écrit dans l'URL,
+ * pour pouvoir partager la page ou la mettre en favori. La position GPS, une ville
+ * ou une adresse n'y sont jamais écrites.
  */
 function lireUrl() {
   const p = new URLSearchParams(location.search);
@@ -617,7 +618,7 @@ function montrerVue() {
 
 /**
  * @param {import('./geo.js').Position|null} position
- * @param {{codePostalUrl?: string|null}} [options] code postal du lien, si c'est lui qui donne la position
+ * @param {{codePostalUrl?: string|null}} [options] code postal qui donne la position (lien ou recherche), écrit dans l'URL
  */
 function definirPosition(position, { codePostalUrl = null } = {}) {
   etat.position = position;
@@ -669,8 +670,10 @@ async function localiser() {
   }
 }
 
-async function rechercher(requete, options) {
+async function rechercher(requete) {
   if (!requete.trim()) return;
+  // Un code postal cherché reste dans l'adresse (?codepostal=G1K1A1) ; une ville ou une adresse, non.
+  const options = { codePostalUrl: normaliserCodePostal(requete) };
   // 1) Ville ou code postal connus des données : instantané, sans réseau.
   const locale = etat.index?.chercher(requete);
   if (locale) {
@@ -813,7 +816,7 @@ async function demarrer() {
   await chargerDonnees();
   if (depuisUrl.codePostal) {
     const code = normaliserCodePostal(depuisUrl.codePostal);
-    if (code) await rechercher(`${code.slice(0, 3)} ${code.slice(3)}`.trim(), { codePostalUrl: code });
+    if (code) await rechercher(`${code.slice(0, 3)} ${code.slice(3)}`.trim());
     else afficherErreurPosition(`Le code postal du lien (« ${depuisUrl.codePostal} ») n'est pas valide. Exemple : G1K ou G1K 1A1.`);
     // La ligne « Autour de… » a décalé la page ; en cas d'erreur, on remonte pour la montrer.
     if (carteEnPremier) etat.position ? montrerVue() : window.scrollTo({ top: 0 });
