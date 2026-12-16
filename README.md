@@ -37,7 +37,7 @@ Quand on cherche un code postal dans la page, il s'ajoute à l'adresse (`?codepo
 
 Une GitHub Action (`.github/workflows/historique.yml`), lancée **une fois par heure**, télécharge le fichier de la Régie et enregistre **seulement les prix qui ont changé** dans `data/historique/`. Si aucun prix n'a changé depuis le dernier relevé, elle n'enregistre rien. Quand elle enregistre quelque chose, elle relance le déploiement de la page.
 
-**Qui lance la collecte ?** Une tâche planifiée sur une Raspberry Pi appelle l'API de GitHub chaque heure, à la minute 22 (événement `workflow_dispatch`). Elle utilise un jeton limité à ce dépôt, avec la seule permission « Actions : écriture ». L'horaire programmé dans le workflow (minutes 7 et 37) ne sert plus que de secours : en décembre 2026, GitHub n'en a exécuté qu'environ 2 par jour au lieu de 48, car il retarde ou abandonne les tâches planifiées quand ses serveurs sont chargés. Si la Pi s'arrête, ou quand son jeton expire, la collecte retombe à ce rythme.
+**Qui lance la collecte ?** Un planificateur externe la déclenche chaque heure par l'API de GitHub (événement `workflow_dispatch`), avec un jeton limité à ce dépôt qui n'a que la permission « Actions : écriture ». L'horaire programmé dans le workflow (minutes 7 et 37) ne sert que de secours : en décembre 2026, GitHub n'en a exécuté qu'environ 2 par jour au lieu de 48, car il retarde ou abandonne les tâches planifiées quand ses serveurs sont chargés. Sans le planificateur externe, la collecte retombe à ce rythme.
 
 **Pourquoi une fois par heure ?** Une mesure de 24 heures, avec un relevé toutes les 5 minutes (12 et 13 décembre 2026, essence régulière), a donné :
 
