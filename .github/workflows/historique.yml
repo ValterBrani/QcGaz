@@ -1,6 +1,6 @@
 # Collecte de l'historique des prix, une fois par heure.
-# Le lancement vient surtout de l'extérieur (workflow_dispatch) : une tâche planifiée
-# sur une Raspberry Pi appelle l'API GitHub chaque heure, à la minute 22.
+# Le lancement vient surtout d'un planificateur externe, qui appelle l'API GitHub
+# chaque heure (workflow_dispatch).
 # Télécharge le fichier de la Régie, enregistre seulement les prix qui ont changé
 # (données compactes dans data/historique/), puis relance le déploiement Pages.
 # Si aucun prix n'a changé, rien n'est enregistré ni déployé.
