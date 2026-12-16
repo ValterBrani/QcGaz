@@ -9,7 +9,7 @@ Les données viennent de la **Régie de l'énergie du Québec** ([regieessencequ
 ## Fonctionnalités
 
 - **Les moins chères près de moi** : géolocalisation du navigateur, ou recherche d'une ville, d'un code postal ou d'une adresse. La liste est triée par prix ou par **temps de trajet par la route**, avec le temps et la distance de chaque station et l'écart avec le meilleur prix.
-- **Filtres** : carburant (Régulier, Super, Diesel), rayon, bannière, région, et masquer les stations fermées. Les filtres sont gardés dans l'adresse de la page (lien partageable, voir [Liens directs](#liens-directs)). La page n'y écrit jamais votre position d'elle-même.
+- **Filtres** : carburant (Régulier, Super, Diesel), rayon, bannière, région, et masquer les stations fermées. Les filtres sont gardés dans l'adresse de la page (lien partageable, voir [Liens directs](#liens-directs)). Un code postal cherché y est aussi gardé ; la position GPS, une ville ou une adresse ne le sont jamais.
 - **Carte** (Leaflet + OpenStreetMap) : marqueurs colorés selon le prix, du bleu (moins cher) au rouge (plus cher) en passant par le gris (médiane). Couleurs vérifiées pour les daltoniens. La carte n'est chargée que lorsqu'on l'affiche.
 - **Fiche station** : prix de chaque carburant, rang parmi les stations filtrées, itinéraire Google Maps ou Apple Plans.
 - **Fraîcheur** : « Données mises à jour à HH:MM » (heure du Québec) et bouton Rafraîchir. La page revalide le fichier toutes les 10 minutes quand elle est visible.
@@ -31,7 +31,7 @@ On peut ouvrir la page déjà réglée en ajoutant des paramètres à l'adresse,
 | `banniere`, `region` | nom exact, ex. `Costco`, `Estrie` | Filtres |
 | `fermees` | `1` | Affiche aussi les stations fermées |
 
-Le code postal reste dans l'adresse tant qu'il définit la position ; une autre recherche, le GPS ou « Effacer » le retire. Un lien partagé avec `codepostal` montre donc ce code postal à qui le reçoit.
+Quand on cherche un code postal dans la page, il s'ajoute à l'adresse (`?codepostal=G1K1A1`) : il suffit alors de copier l'adresse pour partager la recherche ou la mettre en favori. Il y reste tant qu'il définit la position ; une autre recherche, le GPS ou « Effacer » le retire. La position GPS, une ville ou une adresse ne sont jamais écrites dans l'adresse. Un lien partagé avec `codepostal` montre ce code postal à qui le reçoit.
 
 ## Historique des prix
 
