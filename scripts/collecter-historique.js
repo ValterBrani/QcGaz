@@ -1,4 +1,4 @@
-// Collecte de l'historique des prix, lancée par GitHub Actions toutes les 30 minutes.
+// Collecte de l'historique des prix, lancée par GitHub Actions une fois par heure.
 //
 //   node scripts/collecter-historique.js                  télécharge le fichier de la Régie
 //   node scripts/collecter-historique.js --fichier x.json  utilise un fichier local (tests)

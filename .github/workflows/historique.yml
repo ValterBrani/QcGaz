@@ -1,4 +1,6 @@
-# Collecte de l'historique des prix toutes les 30 minutes.
+# Collecte de l'historique des prix, une fois par heure.
+# Le lancement vient surtout de l'extérieur (workflow_dispatch) : une tâche planifiée
+# sur une Raspberry Pi appelle l'API GitHub chaque heure, à la minute 22.
 # Télécharge le fichier de la Régie, enregistre seulement les prix qui ont changé
 # (données compactes dans data/historique/), puis relance le déploiement Pages.
 # Si aucun prix n'a changé, rien n'est enregistré ni déployé.
@@ -6,8 +8,10 @@ name: Collecter l'historique des prix
 
 on:
   schedule:
-    # Toutes les 30 minutes, décalé des heures pleines (moins de délais chez GitHub).
+    # Horaire de secours. GitHub saute la plupart de ces lancements (environ 2 par jour
+    # constatés en décembre 2026 au lieu de 48), d'où le lancement externe ci-dessous.
     - cron: '7,37 * * * *'
+  # Lancement externe, chaque heure (jeton limité au dépôt, permission « Actions : écriture »).
   workflow_dispatch:
 
 permissions:

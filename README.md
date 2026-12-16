@@ -35,7 +35,20 @@ Le code postal reste dans l'adresse tant qu'il définit la position ; une autre 
 
 ## Historique des prix
 
-Une GitHub Action programmée (`.github/workflows/historique.yml`, toutes les 30 minutes) télécharge le fichier de la Régie et enregistre **seulement les prix qui ont changé** dans `data/historique/`. Si aucun prix n'a changé depuis le dernier relevé, elle n'enregistre rien. Quand elle enregistre quelque chose, elle relance le déploiement de la page.
+Une GitHub Action (`.github/workflows/historique.yml`), lancée **une fois par heure**, télécharge le fichier de la Régie et enregistre **seulement les prix qui ont changé** dans `data/historique/`. Si aucun prix n'a changé depuis le dernier relevé, elle n'enregistre rien. Quand elle enregistre quelque chose, elle relance le déploiement de la page.
+
+**Qui lance la collecte ?** Une tâche planifiée sur une Raspberry Pi appelle l'API de GitHub chaque heure, à la minute 22 (événement `workflow_dispatch`). Elle utilise un jeton limité à ce dépôt, avec la seule permission « Actions : écriture ». L'horaire programmé dans le workflow (minutes 7 et 37) ne sert plus que de secours : en décembre 2026, GitHub n'en a exécuté qu'environ 2 par jour au lieu de 48, car il retarde ou abandonne les tâches planifiées quand ses serveurs sont chargés. Si la Pi s'arrête, ou quand son jeton expire, la collecte retombe à ce rythme.
+
+**Pourquoi une fois par heure ?** Une mesure de 24 heures, avec un relevé toutes les 5 minutes (12 et 13 décembre 2026, essence régulière), a donné :
+
+| Collecte | Changements captés | Erreur moyenne de la courbe à Montréal et Laval |
+| --- | --- | --- |
+| 30 min | 96 % | 0,2 ¢ |
+| 1 h | 89 % | 0,3 ¢ |
+| 2 h | 77 % | 0,6 ¢ |
+| 12 h | 37 % | 3,2 ¢ |
+
+Les prix changent en moyenne 1,2 fois par jour par station au Québec, mais 4,6 fois à Montréal et Laval. Toutes les heures, l'erreur reste invisible sur la courbe ; passer à 30 minutes doublerait les enregistrements et les déploiements pour un gain d'environ 0,1 ¢.
 
 Les fichiers restent petits :
 
@@ -58,7 +71,7 @@ La page n'a besoin que d'un fragment par mois pour une station (quelques dizaine
 
 À savoir :
 
-- La collecte démarre une fois `historique.yml` fusionné dans `main` ; on peut la lancer à la main depuis l'onglet **Actions** (« Collecter l'historique des prix » → **Run workflow**).
+- On peut lancer une collecte à la main depuis l'onglet **Actions** (« Collecter l'historique des prix » → **Run workflow**). Plusieurs lancements rapprochés ne posent pas de problème : un relevé déjà enregistré n'est pas réécrit.
 - Le robot pousse directement sur `main` (`contents: write`). Si une règle de protection de branche exige des PR sur `main`, il faut autoriser GitHub Actions à la contourner, sinon la collecte échouera.
 - Le format est décrit dans `js/historique.js`, partagé par le script de collecte (`scripts/collecter-historique.js`) et par la page.
 - Pour tester la collecte en local : `node scripts/collecter-historique.js --dossier /tmp/historique` (ne pas commiter ces fichiers).
