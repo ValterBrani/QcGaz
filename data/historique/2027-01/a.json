@@ -1,5 +1,5 @@
 {"version":1,"mois":"2027-01","format":"minute depuis le début du mois (UTC), puis Régulier, Super, Diesel en dixièmes de cent (0 = non disponible)","stations":{
-"10nalhp6g5a":[20,1359,1629,2089],
+"10nalhp6g5a":[20,1359,1629,2089,200,1339,1609,2089],
 "112axmv4hva":[20,1514,1789,2159],
 "12ee5y19usa":[20,1409,1679,2219],
 "163wpv1eu3a":[20,1574,1789,2219],
